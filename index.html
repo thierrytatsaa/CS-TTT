@@ -304,7 +304,8 @@ input,select,textarea{border-radius:12px;min-height:42px}
 <section class="panel" id="photos">
  <div class="section-heading"><div><div class="eyebrow">PHOTOTHÈQUE</div><h2>Importer des photos</h2><p class="section-subtitle">Nommez les fichiers avec le matricule (idéal) ou le nom exact de l'élève.</p></div></div>
  <div class="grid">
-  <div class="field full"><label for="photoFiles">Sélectionner plusieurs photos</label><input id="photoFiles" type="file" accept="image/*" multiple><span class="hint">Sur ordinateur : Ctrl+A dans le dossier. Sur téléphone : sélection multiple dans la galerie.</span></div>
+  <div class="field full"><label for="photoClass">Classe des photos (facultatif)</label><select id="photoClass"><option value="">Toutes les classes</option></select><span class="hint">Si vos photos sont rangées par dossier de classe, choisissez la même classe : la reconnaissance des noms sera plus sûre.</span></div>
+  <div class="field full"><label for="photoFiles">Sélectionner plusieurs photos</label><input id="photoFiles" type="file" multiple><span class="hint">Sur téléphone, le gestionnaire de fichiers s’ouvre : vous voyez les <b>noms</b>, pouvez changer de <b>dossier</b> (ex. PF4-BA) et chercher. Appui long sur une photo pour en sélectionner plusieurs. Sur ordinateur : Ctrl+A dans le dossier.</span></div>
   <div class="field full"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="photoReplace"> Remplacer les photos déjà enregistrées</label></div>
   <div class="field full"><label>Traitement des portraits</label>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="phEnh" checked> Amélioration « studio » : exposition, contraste, netteté, débruitage, lumière</label>
@@ -315,11 +316,13 @@ input,select,textarea{border-radius:12px;min-height:42px}
  <div id="photoMessage" class="hint" style="margin-top:12px"></div>
  <div id="photoReview"></div>
  <h3 style="margin:24px 0 6px">Associer une photo à un élève</h3>
- <div class="grid"><div class="field"><label for="onePhotoStudent">Élève</label><input id="onePhotoStudent" list="studentDatalist" placeholder="Tapez le nom ou le matricule"></div><div class="field"><label for="onePhoto">Photo</label><input id="onePhoto" type="file" accept="image/*"></div></div>
+ <div class="grid"><div class="field"><label for="onePhotoStudent">Élève</label><input id="onePhotoStudent" list="studentDatalist" placeholder="Tapez le nom ou le matricule"></div><div class="field"><label for="onePhoto">Photo</label><input id="onePhoto" type="file"></div></div>
  <div class="actions"><button class="secondary" id="btnAssignOne">Associer la photo</button></div>
  <datalist id="studentDatalist"></datalist>
  <h3 style="margin:24px 0 6px">Exporter les photos</h3>
- <div class="actions" style="margin-top:6px"><button class="secondary" id="btnExportPhotos">Exporter les photos (ZIP, nommées par matricule)</button></div>
+ <div class="field" style="margin-top:8px"><label for="exportClass">Photos à exporter</label><select id="exportClass"><option value="">Toutes les classes</option></select><span class="hint">Le ZIP contient un dossier par classe ; chaque photo porte le nom de l’élève suivi de son matricule.</span></div>
+  <div class="actions" style="margin-top:6px"><button class="secondary" id="btnExportPhotos">Exporter les photos (ZIP par classe)</button><button class="secondary" id="btnReprocess">Retraiter les photos (recadrage + amélioration)</button></div>
+  <span class="hint">« Retraiter » reprend les photos d’origine de la classe choisie ci-dessus (ou de toutes) et réapplique le recadrage, la lumière et le fond uniforme avec vos réglages actuels.</span>
 </section>
 
 <!-- PHOTOS PAR CLASSE -->
@@ -339,17 +342,18 @@ input,select,textarea{border-radius:12px;min-height:42px}
  <div class="grid">
   <div class="field"><label for="printClass">Classe à imprimer</label><select id="printClass"></select></div>
   <div class="field"><label for="sortOrder">Ordre</label><select id="sortOrder"><option value="name">Classe puis ordre alphabétique</option><option value="matricule">Matricule</option></select></div>
-  <div class="field"><label for="cardFormat">Format de carte</label><select id="cardFormat"><option value="ref32">96 × 64 mm — modèle (recommandé)</option><option value="cr80">85,6 × 54 mm — CR80 (carte PVC standard)</option><option value="96">96 × 54 mm — paysage 16:9</option></select></div>
+  <div class="field"><label for="cardFormat">Format de carte</label><select id="cardFormat"><option value="p91">91 × 55 mm — 10 cartes par page A4 (recommandé)</option><option value="p87">87 × 55 mm — 10 cartes par page A4</option><option value="ref32">96 × 64 mm — modèle, 8 par page</option><option value="cr80">85,6 × 54 mm — CR80 (carte PVC standard)</option><option value="96">96 × 54 mm — paysage 16:9</option></select><span class="hint">Formats 91 × 55 mm et 87 × 55 mm : 2 colonnes × 5 lignes sur A4 portrait. À l’impression : papier <b>A4</b>, échelle <b>100 %</b> (pas « ajuster à la page »), puis « Enregistrer au format PDF ».</span></div>
   <div class="field"><label>Options</label>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="includeNoPhoto" checked> Inclure les élèves sans photo</label>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="onlyUnprinted"> Seulement les cartes non encore imprimées</label>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="cutMarks" checked> Fin contour de découpe</label>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="printBack"> Ajouter les versos (recto-verso)</label>
+   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><label for="backPages" style="font-weight:600">Verso seul : nombre de pages</label><input id="backPages" type="number" min="1" max="20" value="1" style="width:80px"><span class="hint" style="margin:0">(10 versos par page, au format de carte choisi)</span></div>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="optQR" checked> QR code de vérification sur la carte</label>
   </div>
  </div>
  <div class="stats"><div class="stat"><strong id="printCount">0</strong>Cartes</div><div class="stat"><strong id="printPages">0</strong>Pages A4</div><div class="stat"><strong id="printMissingCount">0</strong>Sans photo (classe)</div></div>
- <div class="actions"><button id="btnPrint">Préparer les cartes → imprimer / PDF</button><button class="secondary" id="btnPreview">Aperçu d'une carte</button><button class="secondary" id="btnTagZip">Photos OBC seules (ZIP)</button><button class="secondary" id="btnMarkPrinted">Marquer la sélection comme imprimée</button></div>
+ <div class="actions"><button id="btnPrint">Préparer les cartes → imprimer / PDF</button><button class="secondary" id="btnPrintBack">Imprimer le verso seul</button><button class="secondary" id="btnPreview">Aperçu d'une carte</button><button class="secondary" id="btnTagZip">Photos OBC seules (ZIP)</button><button class="secondary" id="btnMarkPrinted">Marquer la sélection comme imprimée</button></div>
  <p class="hint">Dans la fenêtre d'impression : « Enregistrer au format PDF », A4, Portrait, échelle 100 %, graphiques d'arrière-plan activés. Pour le recto-verso : impression recto-verso, retournement sur le bord long. Faites toujours un essai papier avant le tirage complet.</p>
  <div id="previewBox" hidden><h3>Aperçu</h3><div class="preview" id="previewCard"></div></div>
 </section>
@@ -370,7 +374,7 @@ input,select,textarea{border-radius:12px;min-height:42px}
   <div class="field"><label for="sDob">Date de naissance</label><input id="sDob" type="date"></div>
   <div class="field full"><label for="sBirth">Lieu de naissance</label><input id="sBirth" autocomplete="off"></div>
  </div>
- <div class="photo-edit"><img id="sPhotoImg" alt="" hidden><div><div class="actions" style="margin:0"><button class="secondary" id="btnFormCam" type="button">📷 Prendre la photo</button><label class="btn secondary">Choisir un fichier<input type="file" id="sPhotoFile" accept="image/*" hidden></label><button class="danger" id="btnFormPhotoRemove" type="button" hidden>Retirer</button></div><div class="hint" id="sPhotoHint" style="margin-top:6px">Photo facultative.</div></div></div>
+ <div class="photo-edit"><img id="sPhotoImg" alt="" hidden><div><div class="actions" style="margin:0"><button class="secondary" id="btnFormCam" type="button">📷 Prendre la photo</button><label class="btn secondary">Choisir un fichier<input type="file" id="sPhotoFile" hidden></label><button class="danger" id="btnFormPhotoRemove" type="button" hidden>Retirer</button></div><div class="hint" id="sPhotoHint" style="margin-top:6px">Photo facultative.</div></div></div>
  <div class="actions"><button id="btnSaveStudent">Enregistrer la fiche</button><button class="secondary" data-close="studentModal">Annuler</button></div>
  <p class="hint">* obligatoire. La fiche est enregistrée dans l'établissement et l'année sélectionnés.</p>
 </div></div>
@@ -384,6 +388,7 @@ input,select,textarea{border-radius:12px;min-height:42px}
  <div class="actions" id="camLive" style="margin-top:6px">
   <button id="camShot">📸 Capturer</button><button class="secondary" id="camFlip">⇄ Changer de caméra</button>
   <label class="btn secondary">📱 Appareil photo du téléphone<input type="file" id="camNative" accept="image/*" capture="environment" hidden></label>
+  <label class="btn secondary">📁 Fichiers (noms et dossiers)<input type="file" id="camFiles" hidden></label>
   <label class="btn secondary">🖼 Galerie<input type="file" id="camGallery" accept="image/*" hidden></label>
   <label style="display:flex;gap:8px;align-items:center;width:100%;font-weight:600"><input type="checkbox" id="camEnh" checked> Amélioration « studio » automatique</label>
   <label style="display:flex;gap:8px;align-items:center;width:100%;font-weight:600"><input type="checkbox" id="camBg"> Fond uniforme bleu clair (expérimental)</label>
@@ -773,7 +778,7 @@ function enhance(x,w,h,noise=0){
  x.putImageData(im,0,0);
 }
 const optOn=(k,def)=>{try{const v=localStorage.getItem(k);return v===null?def:v==='1'}catch(e){return def}};
-const enhanceOn=()=>optOn('sc_enh',true),bgOn=()=>optOn('sc_bg',false),smartOn=()=>optOn('sc_smart',true);
+const enhanceOn=()=>optOn('sc_enh',true),bgOn=()=>optOn('sc_bg',true),smartOn=()=>optOn('sc_smart',true);
 /* ===== Chaîne photo « studio » =====
    cadrage → débruitage adaptatif → exposition/contraste/netteté (enhance) → lumière de studio → fond uniforme (option) */
 const clampv=(v,a,b)=>v<a?a:v>b?b:v;
@@ -880,14 +885,15 @@ function uniformBackground(x,w,h){
  if(cov<.08||cov>.72||bg[ci])return{ok:false,why:'séparation incertaine',cov};
  /* garde-fous : le sujet doit rester intact, sinon on ne touche à rien */
  const frac=(x0,x1,y0,y1)=>{let c=0,t=0;for(let y=Math.round(y0*h);y<Math.round(y1*h);y++)for(let xx=Math.round(x0*w);xx<Math.round(x1*w);xx++){c+=bg[y*w+xx];t++}return c/t};
- if(frac(.3,.7,.22,1)>.02||frac(.38,.62,.1,.5)>.005)return{ok:false,why:'le visage serait abîmé',cov};
+ if(frac(.38,.62,.1,.5)>.005)return{ok:false,why:'le visage serait abîmé',cov};
  const fd=[];for(let y=Math.round(h*.3);y<Math.round(h*.46);y+=2)for(let xx=Math.round(w*.4);xx<Math.round(w*.6);xx+=2)fd.push(dist(y*w+xx));
  fd.sort((p,q)=>p-q);if(fd[fd.length>>1]<24)return{ok:false,why:'fond trop proche de la peau',cov};
- /* le contour du sujet doit être net : peu de « trous » de fond à l'intérieur du buste */
- if(frac(.25,.75,.5,1)>.03)return{ok:false,why:'séparation incertaine',cov};
+ /* zone « sujet » protégée (tête + épaules) : jamais remplacée, même si la détection du fond y déborde */
+ for(let y=0;y<h;y++){const ty=y/h,dy=(ty-.33)/.28,hw=.24+.26*Math.max(0,(ty-.56)/.44);for(let xx=0;xx<w;xx++){const fx=xx/w-.5,dx=fx/.24;if(dx*dx+dy*dy<=1||(ty>.56&&Math.abs(fx)<hw))bg[y*w+xx]=0}}
  const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=bg[i]?0:1;
  const sm=boxBlur(boxBlur(a,w,h,1),w,h,1);
- for(let y=0;y<h;y++){const t=y/h,br=232-12*t,bgc=[br-4,br+4,br+14];
+ const br0=clampv(my+3,0,250),bgr=[br0+1.402*mcr,br0-.344136*mcb-.714136*mcr,br0+1.772*mcb].map(v=>clampv(v,0,255));
+ for(let y=0;y<h;y++){const bgc=bgr;
   for(let xx=0;xx<w;xx++){const i=y*w+xx,al=clampv((sm[i]-.3)/.45,0,1),p=i*4;
    d[p]=d[p]*al+bgc[0]*(1-al);d[p+1]=d[p+1]*al+bgc[1]*(1-al);d[p+2]=d[p+2]*al+bgc[2]*(1-al)}}
  x.putImageData(im,0,0);return{ok:true,cov};
@@ -1024,7 +1030,8 @@ $('btnSaveSchool').onclick=async()=>{
 
 /* ---------- rafraîchissement global ---------- */
 function refreshAll(){renderDashboard();renderClasses();refreshClassSelects();renderStudents();renderRoster();updatePrintCount();renderDatalist()}
-function refreshClassSelects(){
+function fillPhotoClass(){const l=classList();for(const id of ['photoClass','exportClass']){const el=$(id);if(!el)continue;const v=el.value;el.innerHTML='<option value="">Toutes les classes</option>'+l.map(c=>`<option>${esc(c)}</option>`).join('');el.value=l.includes(v)?v:''}}
+function refreshClassSelects(){fillPhotoClass();
  const cl=classList(),o=cl.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
  for(const [id,first] of [['classFilter','Toutes les classes'],['printClass','Toutes les classes'],['rosterClass','— Choisir une classe —']]){
   const el=$(id),old=el.value;el.innerHTML=`<option value="">${first}</option>`+o;if(cl.includes(old))el.value=old;
@@ -1254,17 +1261,17 @@ function stemOf(n){return n.replace(/\.[^.]+$/,'')}
 $('btnImportPhotos').onclick=async()=>{
  const files=[...$('photoFiles').files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp)$/i.test(f.name));
  if(!files.length)return toast('Sélectionnez des photos.','err');
- const replace=$('photoReplace').checked,byMat=new Map(),byName=new Map();
- students.forEach(s=>{if(s.matricule)byMat.set(norm(s.matricule),s);const k=norm(s.nom);byName.set(k,[...(byName.get(k)||[]),s])});
+ const replace=$('photoReplace').checked,byMat=new Map(),byName=new Map(),pc=$('photoClass').value,pool=pc?students.filter(s=>s.classe===pc):students;
+ pool.forEach(s=>{if(s.matricule)byMat.set(norm(s.matricule),s);const k=norm(s.nom);byName.set(k,[...(byName.get(k)||[]),s])});
  let linked=0,skipped=0,failed=0;pendingPhotos=[];
  for(let i=0;i<files.length;i++){
   const f=files[i],stem=stemOf(f.name),key=norm(stem);let target=byMat.get(key)||null,cands=[];
   if(!target){const ex=byName.get(key)||[];if(ex.length===1)target=ex[0];else if(ex.length>1)cands=ex}
   if(!target&&!cands.length){
    const tokens=stem.split(/[^A-Za-z0-9\u00C0-\u00FF]+/).map(norm).filter(t=>t.length>=2);
-   if(tokens.length>=2){const c=students.filter(s=>tokens.every(t=>norm(s.nom).includes(t)));if(c.length===1)target=c[0];else if(c.length>1)cands=c}
+   if(tokens.length>=2){const c=pool.filter(s=>tokens.every(t=>norm(s.nom).includes(t)));if(c.length===1)target=c[0];else if(c.length>1)cands=c}
   }
-  if(!target){pendingPhotos.push({file:f,cands});continue}
+  if(!target){pendingPhotos.push({file:f,cands,url:URL.createObjectURL(f)});continue}
   if(target.hasPhoto&&!replace){skipped++;continue}
   $('photoMessage').textContent=`Traitement ${i+1}/${files.length}…`;
   try{await commitStudent(target,await processFile(f,{raw:false}))}catch(err){failed++;console.warn(err)}
@@ -1275,7 +1282,7 @@ $('btnImportPhotos').onclick=async()=>{
  renderReview();$('photoFiles').value='';
 };
 function renderReview(){
- $('photoReview').innerHTML=pendingPhotos.length?'<h3 style="margin:18px 0 0">À vérifier manuellement</h3>'+pendingPhotos.map((p,i)=>`<div class="review-row"><div><b>${esc(p.file.name)}</b><div class="hint">${p.cands.length?'Plusieurs élèves possibles — choisissez :':'Aucun élève reconnu — tapez le nom ou le matricule :'}</div></div>${p.cands.length?`<select data-i="${i}">${p.cands.map(s=>`<option value="${s.id}">${esc(labelOf(s))}</option>`).join('')}</select>`:`<input list="studentDatalist" data-i="${i}" placeholder="Nom ou matricule">`}<div class="actions" style="margin:0"><button data-rv="ok" data-i="${i}">Associer</button><button class="secondary" data-rv="skip" data-i="${i}">Ignorer</button></div></div>`).join(''):'';
+ $('photoReview').innerHTML=pendingPhotos.length?'<h3 style="margin:18px 0 0">À vérifier manuellement</h3>'+pendingPhotos.map((p,i)=>`<div class="review-row"><div style="display:flex;gap:10px;align-items:center"><img src="${p.url||''}" alt="" style="width:52px;height:64px;object-fit:cover;border-radius:8px;flex:none"><div><b>${esc(p.file.name)}</b><div class="hint">${p.cands.length?'Plusieurs élèves possibles — choisissez :':'Aucun élève reconnu — tapez le nom ou le matricule :'}</div></div></div>${p.cands.length?`<select data-i="${i}">${p.cands.map(s=>`<option value="${s.id}">${esc(labelOf(s))}</option>`).join('')}</select>`:`<input list="studentDatalist" data-i="${i}" placeholder="Nom ou matricule">`}<div class="actions" style="margin:0"><button data-rv="ok" data-i="${i}">Associer</button><button class="secondary" data-rv="skip" data-i="${i}">Ignorer</button></div></div>`).join(''):'';
 }
 function studentFromInput(v){const t=String(v||'').trim();return students.find(s=>labelOf(s)===t)||students.find(s=>s.id===t)||students.find(s=>norm(s.matricule)&&norm(s.matricule)===norm(t))||null}
 $('photoReview').addEventListener('click',async e=>{
@@ -1291,15 +1298,71 @@ $('btnAssignOne').onclick=async()=>{
  if(!s||!f)return toast('Choisissez un élève dans la liste proposée et une photo.','err');
  try{await commitStudent(s,await processFile(f,{raw:false}));refreshAll();$('onePhoto').value='';$('onePhotoStudent').value='';toast('Photo associée à '+s.nom)}catch(err){toast(err.message,'err')}
 };
+const fsafe=x=>String(x||'').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'');
 $('btnExportPhotos').onclick=async()=>{
- const withP=students.filter(s=>s.hasPhoto);if(!withP.length)return toast('Aucune photo à exporter.','err');
- toast('Préparation de l\u2019archive…');const files=[],used=new Set();
- for(const s of withP){const p=await dbGet('photos',s.id);if(!p)continue;let base=(s.matricule||s.nom).replace(/[^A-Za-z0-9_\-]+/g,'_').slice(0,60)||s.id;while(used.has(base))base+='_'+s.id.slice(0,4);used.add(base);
-  files.push({name:`${(s.classe||'classe').replace(/[^A-Za-z0-9_\-]+/g,'_')}/${base}.jpg`,data:new Uint8Array(await p.card.arrayBuffer())})}
- download(zipBlob(files),`photos_${(school.schoolName||'ecole').replace(/[^A-Za-z0-9]+/g,'_')}_${year.replace('/','-')}.zip`);
+ const cl=$('exportClass').value,withP=students.filter(s=>s.hasPhoto&&(!cl||s.classe===cl));
+ if(!withP.length)return toast(cl?'Aucune photo dans la classe « '+cl+' ».':'Aucune photo à exporter.','err');
+ const btn=$('btnExportPhotos'),t0=btn.textContent;btn.disabled=true;
+ try{
+  const files=[],used=new Set();let k=0,miss=0;
+  for(const s of withP.slice().sort((x,y)=>collator.compare(x.classe||'',y.classe||'')||collator.compare(x.nom,y.nom))){
+   btn.textContent='Préparation '+(++k)+'/'+withP.length+'…';
+   const p=await dbGet('photos',s.id);if(!(p&&p.card instanceof Blob)){miss++;continue}
+   const dir=fsafe(s.classe)||'Sans_classe';
+   let base=(fsafe(s.nom)+(s.matricule?'_'+fsafe(s.matricule):'')).slice(0,80)||s.id,n=base,i=2;
+   while(used.has(dir+'/'+n))n=base+'_'+i++;used.add(dir+'/'+n);
+   files.push({name:dir+'/'+n+'.jpg',data:new Uint8Array(await p.card.arrayBuffer())});
+  }
+  if(!files.length)return toast('Aucune photo exploitable.','err');
+  download(zipBlob(files),'photos_'+(cl?fsafe(cl):fsafe(school.schoolName||'ecole'))+'.zip');
+  toast(files.length+' photo(s) exportée(s)'+(cl?' — classe '+cl:' — toutes les classes')+(miss?' ('+miss+' introuvable(s))':'')+'.');
+ }catch(e){console.error(e);toast('Export impossible : '+(e.message||e),'err')}
+ finally{btn.disabled=false;btn.textContent=t0}
 };
-function download(blob,name){if(window.__scShare){window.__scShare=false;try{const f=new File([blob],name,{type:blob.type||'application/zip'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>_dl(blob,name));return}}catch(e){}}_dl(blob,name)}
-function _dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+$('btnReprocess').onclick=async()=>{
+ const cl=$('exportClass').value,list=students.filter(s=>s.hasPhoto&&(!cl||s.classe===cl));
+ if(!list.length)return toast('Aucune photo à retraiter.','err');
+ if(!confirm('Retraiter '+list.length+' photo(s)'+(cl?' de la classe '+cl:' (toutes les classes)')+' à partir des originaux, avec les réglages actuels ?\nLes photos actuelles seront remplacées.'))return;
+ const btn=$('btnReprocess'),t0=btn.textContent;btn.disabled=true;let ok=0,skip=0,k=0;
+ try{
+  for(const s of list){
+   btn.textContent='Retraitement '+(++k)+'/'+list.length+'…';
+   const p=await dbGet('photos',s.id);
+   if(!(p&&p.original instanceof Blob)){skip++;continue}
+   try{
+    const r=await processFile(new File([p.original],'o.jpg',{type:p.original.type||'image/jpeg'}),{raw:false});
+    s.thumb=r.thumb;s.photoUpdatedAt=Date.now();
+    await dbTx(['students','photos'],t=>{t.objectStore('students').put(s);t.objectStore('photos').put(Object.assign({},p,{card:r.card,updatedAt:Date.now()}))});
+    try{URL.revokeObjectURL(r.url)}catch(e){}
+    ok++;
+   }catch(e){console.error(e);skip++}
+   await new Promise(r=>setTimeout(r,0));
+  }
+  refreshAll();toast(ok+' photo(s) retraitée(s)'+(skip?' — '+skip+' ignorée(s) (original absent)':'')+'.');
+ }finally{btn.disabled=false;btn.textContent=t0}
+};
+function download(blob,name){showSaveDialog(blob,name)}
+function showSaveDialog(blob,name){
+ const old=document.getElementById('saveDlg');if(old)old.remove();
+ let file=null;try{file=new File([blob],name,{type:blob.type||'application/octet-stream'})}catch(e){}
+ const canShare=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));
+ const o=document.createElement('div');o.id='saveDlg';
+ o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ const mb=blob.size>1048576?(blob.size/1048576).toFixed(1):(blob.size/1024).toFixed(0)+' Ko';
+ const box=document.createElement('div');box.style.cssText='background:#fff;border-radius:20px;max-width:440px;width:100%;padding:18px;font:15px/1.45 system-ui,sans-serif;color:#10243e';
+ box.innerHTML='<h3 style="margin:0 0 4px;font-size:18px">Fichier prêt</h3><div style="word-break:break-all;font-weight:700">'+esc(name)+'</div><div style="color:#5b6b7d;margin-bottom:12px">'+mb+(blob.size>1048576?' Mo':'')+' — créé sur votre appareil, <b>sans Internet</b>.</div>';
+ const btns=document.createElement('div');btns.style.cssText='display:grid;gap:8px';
+ const mk=(t,primary,fn)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:14px;border-radius:12px;font:700 15px inherit;border:'+(primary?'0;background:#176ba8;color:#fff':'1px solid #b9c7d6;background:#fff;color:#10243e');b.onclick=fn;btns.appendChild(b)};
+ if(canShare)mk('📤 Enregistrer / Envoyer (Fichiers, Drive, WhatsApp…)',true,()=>{navigator.share({files:[file],title:name}).catch(err=>{if(err&&err.name!=='AbortError')toast('Partage impossible : '+(err.message||err),'err')})});
+ mk('⬇ Télécharger sur le téléphone',!canShare,()=>_dl(blob,name));
+ mk('Fermer',false,()=>o.remove());
+ box.appendChild(btns);
+ const h=document.createElement('p');h.style.cssText='margin:12px 0 0;font-size:13px;color:#5b6b7d';
+ h.innerHTML='Si « Télécharger » échoue (navigateur Xiaomi/MIUI notamment), utilisez <b>Enregistrer / Envoyer</b>, ou ouvrez l’application avec <b>Chrome</b>.';
+ box.appendChild(h);o.appendChild(box);o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);
+}
+function _dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),600000)}
 
 /* ---------- caméra (fenêtre commune) ---------- */
 const Cam={stream:null,facing:isMobile?'environment':'user',ctx:null,draft:null,busy:false};
@@ -1353,9 +1416,13 @@ $('camShot').onclick=async()=>{
  }catch(err){toast('Capture impossible : '+err.message,'err')}
  finally{b.disabled=false}
 };
-for(const id of ['camNative','camGallery'])$(id).onchange=async e=>{
+for(const id of ['camNative','camGallery','camFiles'])$(id).onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{camReview(await processFile(f))}catch(err){toast(err.message,'err')}
+ try{camReview(await processFile(f));
+  const t=norm((Cam.ctx&&Cam.ctx.title)||''),toks=stemOf(f.name).split(/[^A-Za-z0-9\u00C0-\u00FF]+/).map(norm).filter(x=>x.length>=3);
+  const bad=id!=='camNative'&&toks.length&&t&&!toks.some(x=>t.includes(x));
+  $('camInfo').textContent='📄 '+f.name+' ('+(f.size/1048576).toFixed(1)+' Mo)'+(bad?' — ⚠ le nom du fichier ne ressemble pas à cet élève : vérifiez la photo avant de valider.':'')}
+ catch(err){toast(err.message,'err')}
 };
 $('camRetake').onclick=()=>{revokeDraft(Cam.draft);Cam.draft=null;camLive();if(!Cam.stream)camStart()};
 $('camCompare').onclick=()=>{
@@ -1512,7 +1579,7 @@ const QR=(()=>{
 })();
 
 /* ===== Carte d'identité scolaire — rendu d'après le modèle ===== */
-const FORMATS={ref32:{w:96,h:64,sc:1,perPage:8},cr80:{w:85.6,h:54,sc:.84375,perPage:10},'96':{w:96,h:54,sc:.84375,perPage:10}};
+const FORMATS={p91:{w:91,h:55,sc:.859375,perPage:10},p87:{w:87,h:55,sc:.859375,perPage:10},ref32:{w:96,h:64,sc:1,perPage:8},cr80:{w:85.6,h:54,sc:.84375,perPage:10},'96':{w:96,h:54,sc:.84375,perPage:10}};
 const curFmt=()=>FORMATS[$('cardFormat').value]||FORMATS.ref32;
 function applyFormat(el){const f=curFmt();el.style.setProperty('--cw',f.w+'mm');el.style.setProperty('--ch',f.h+'mm');el.style.setProperty('--sc',String(f.sc));el.classList.toggle('no-outline',!$('cutMarks').checked)}
 function cardsPerPage(){return curFmt().perPage}
@@ -1713,6 +1780,22 @@ $('btnPrint').onclick=async()=>{
   resetPrintBtn();
  }
 };
+
+$('btnPrintBack').onclick=()=>{
+ if(!school.schoolName.trim()){showTab('school');return toast('Renseignez le nom de l\u2019établissement.','err')}
+ let w=null;try{w=window.open('about:blank','_blank')}catch(e){}
+ if(!w){toast('Le navigateur a bloqué la fenêtre d\u2019impression. Autorisez les fenêtres contextuelles puis réessayez.','err');return}
+ const area=$('printArea'),per=cardsPerPage(),n=Math.max(1,Math.min(20,parseInt($('backPages').value,10)||1));
+ let h='';for(let i=0;i<n;i++)h+='<div class="print-page">'+Array.from({length:per},()=>backHTML()).join('')+'</div>';
+ area.className='print-area measuring';applyFormat(area);area.innerHTML=h;fitText(area);
+ const fitted=area.innerHTML,areaStyle=area.getAttribute('style')||'',outline=$('cutMarks').checked?'':' no-outline';
+ area.className='print-area';area.innerHTML='';
+ const styles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ const doc='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Versos - impression</title><style>'+styles+'\nhtml,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}\n.print-area{display:block!important;visibility:visible!important;position:static!important;left:auto!important;top:auto!important}\n@media screen{body{padding:8px;background:#e9edf2}.print-page{margin:0 auto 12px}}\n@media print{body{padding:0;background:#fff}.print-page{break-after:page;page-break-after:always}.print-page:last-child{break-after:auto;page-break-after:auto}}\n</style></head><body><main class="print-area'+outline+'" style="'+areaStyle+'">'+fitted+'</main></body></html>';
+ w.document.open();w.document.write(doc);w.document.close();
+ w.addEventListener('load',()=>setTimeout(()=>{try{w.focus();w.print()}catch(err){toast('Impossible d\u2019ouvrir l\u2019impression. Utilisez le menu du navigateur > Imprimer.','err')}},500),{once:true});
+ toast('Versos préparés : choisissez « Enregistrer au format PDF ».');
+};
 async function markPrinted(ids){
  const set=new Set(ids),now=Date.now(),ch=students.filter(s=>set.has(s.id));ch.forEach(s=>s.printedAt=now);
  await dbTx('students',t=>ch.forEach(s=>t.objectStore('students').put(s)));refreshAll();toast(`${ch.length} carte(s) marquée(s) imprimée(s).`);
@@ -1742,11 +1825,11 @@ $('btnTagZip').onclick=async()=>{
    btn.textContent=`Création ${++k}/${list.length}…`;
    const p=await dbGet('photos',s.id);if(!(p&&p.card instanceof Blob))continue;
    const jb=await tagBlob(s,p.card);
-   let base=(s.matricule||s.nom).replace(/[^A-Za-z0-9À-ÿ_-]+/g,'_')+'_'+s.nom.replace(/[^A-Za-z0-9À-ÿ]+/g,'_');base=base.slice(0,80);let n=base,i=2;while(used.has(n))n=base+'_'+i++;used.add(n);
+   let base=(fsafe(s.nom)+(s.matricule?'_'+fsafe(s.matricule):'')).slice(0,80)||s.id;const dirK=String(s.classe||'Sans_classe');let n=base,i=2;while(used.has(dirK+'/'+n))n=base+'_'+i++;used.add(dirK+'/'+n);
    files.push({name:String(s.classe||'Sans_classe').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,40)+'/'+n+'.jpg',data:new Uint8Array(await jb.arrayBuffer())});
   }
   if(!files.length)return toast('Aucune photo exploitable.','err');
-  download(zipBlob(files),`photos_ecrites_${year.replace('/','-')}.zip`);toast(`${files.length} photo(s) avec écriture exportée(s).`);
+  download(zipBlob(files),`photos_ecrites_${$('printClass').value?fsafe($('printClass').value)+'_':''}${year.replace('/','-')}.zip`);toast(`${files.length} photo(s) avec écriture exportée(s).`);
  }catch(e){console.error(e);toast('Export impossible : '+(e.message||e),'err')}finally{btn.disabled=false;btn.textContent=t0}
 };
 
@@ -1845,7 +1928,7 @@ async function migrateV1(){
 
 /* ---------- options de traitement photo (mémorisées) ---------- */
 function bindOpt(ids,key,def){const on=optOn(key,def);ids.forEach(id=>{const el=$(id);if(!el)return;el.checked=on;el.onchange=()=>{try{localStorage.setItem(key,el.checked?'1':'0')}catch(e){}ids.forEach(o=>{if($(o))$(o).checked=el.checked})}})}
-bindOpt(['camEnh','phEnh'],'sc_enh',true);bindOpt(['camBg','phBg'],'sc_bg',false);bindOpt(['phSmart'],'sc_smart',true);
+bindOpt(['camEnh','phEnh'],'sc_enh',true);bindOpt(['camBg','phBg'],'sc_bg',true);bindOpt(['phSmart'],'sc_smart',true);
 /* ---------- démarrage ---------- */
 window.addEventListener('error',e=>toast('Erreur : '+e.message,'err'));
 window.addEventListener('unhandledrejection',e=>toast('Erreur : '+(e.reason?.message||e.reason),'err'));
