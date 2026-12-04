@@ -272,14 +272,15 @@ input,select,textarea{border-radius:12px;min-height:42px}
  <div class="section-heading"><div><div class="eyebrow">ORGANISATION</div><h2>Classes</h2><p class="section-subtitle">Classes de l'année sélectionnée. Aucune nomenclature imposée.</p></div></div>
  <div class="grid"><div class="field"><label for="newClassName">Nouvelle classe</label><input id="newClassName" placeholder="Ex. 6e A, Terminale D, Génie civil 1"></div><div class="field"><label>&nbsp;</label><button id="btnAddClass">+ Ajouter la classe</button></div></div>
  <div class="card" id="tagBox" style="margin:12px 0;padding:12px;border:1px solid #d6dde8;border-radius:12px;background:#f7f9fc"><b>Cartes OBC — écriture sur la photo</b>
-  <div class="hint" style="margin:4px 0 8px">Pour les classes réglées sur « Carte OBC » : la carte scolaire est identique, mais la <b>photo</b> porte la <b>date de naissance</b> en haut et le <b>nom et prénom</b> en bas. Cochez les petites informations à ajouter sous le nom (4 lignes maximum sur la carte).</div>
+  <div class="hint" style="margin:4px 0 8px">Pour les classes réglées sur « Carte OBC » : la carte scolaire est identique, mais la <b>photo</b> porte la <b>date de prise de la photo</b> en haut, le <b>nom complet</b> en bas, puis le <b>code que vous saisissez</b> pour chaque classe. Cochez les petites informations à ajouter sous le nom (4 lignes maximum sur la carte).</div>
   <div style="display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="mat"> Code / matricule de l’élève</label>
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="lieu"> Lieu de naissance</label>
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="classe"> Classe</label>
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="sexe"> Sexe</label>
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tf="ecole"> Nom de l’établissement</label></div>
-  <div class="field" style="margin-top:8px"><label for="tfExtra">Code de l’établissement (ex. CR 9717) — s’affiche après l’examen et la classe</label><input id="tfExtra" maxlength="60" placeholder="Ex. CR 9717"></div></div>
+  <div class="field" style="margin-top:8px"><label for="tagDate">Date de prise des photos (au-dessus de la photo)</label><input id="tagDate" type="date"><span class="hint">Laissez vide pour utiliser la date propre à chaque photo (date de prise de vue, sinon date d’enregistrement).</span></div>
+  <div class="field" style="margin-top:8px"><label for="tfExtra">Code commun (facultatif, ex. CR 9717) — utilisé seulement si la classe n’a pas son propre code</label><input id="tfExtra" maxlength="60" placeholder="Ex. CR 9717"></div></div>
  <div class="roster-list" id="classesList"></div>
 </section>
 
@@ -674,11 +675,12 @@ function defaultSchool(name){
  const y=defaultYear();
  return{id:uid(),schoolName:name,tutelle:'MINESEC',ministry:TUTELLES.MINESEC.fr,ministryEn:TUTELLES.MINESEC.en,mottoFr:'Paix - Travail - Patrie',mottoEn:'Peace - Work - Fatherland',
   town:'',address:'',phone:'',signatory:'Le Proviseur',schoolType:'LYCEE',issueDate:todayISO(),primaryColor:'#0b2a5b',accentColor:'#e2b32c',
-  crest:'',crest2:'',signature:'',seal:'',building:'',cardCfg:{},tagFields:{mat:0,lieu:0,classe:1,sexe:0,ecole:0,extra:''},years:[y],currentYear:y,classes:{[y]:[]}};
+  crest:'',crest2:'',signature:'',seal:'',building:'',cardCfg:{},codeCfg:{},tagDate:'',tagFields:{mat:0,lieu:0,classe:1,sexe:0,ecole:0,extra:''},years:[y],currentYear:y,classes:{[y]:[]}};
 }
 /* Nettoie un établissement venant d'une ancienne version ou d'une sauvegarde */
 const SCHOOL_TYPES={LYCEE:{label:'Lycée (général, classique, bilingue)',m:'Le Proviseur',f:'La Proviseure'},LYCEE_TECH:{label:'Lycée technique / professionnel',m:'Le Proviseur',f:'La Proviseure'},CES:{label:'CES — Collège d’enseignement secondaire',m:'Le Directeur',f:'La Directrice'},CETIC:{label:'CETIC — Collège d’enseignement technique',m:'Le Directeur',f:'La Directrice'},COLLEGE_PRIVE:{label:'Collège privé / institut',m:'Le Directeur',f:'La Directrice'},PRINCIPAL:{label:'Établissement dirigé par un Principal',m:'Le Principal',f:'La Principale'},AUTRE:{label:'Autre (fonction saisie à la main)',m:'',f:''}};
 function cleanTagFields(o){o=o&&typeof o==='object'?o:{};return{mat:o.mat?1:0,lieu:o.lieu?1:0,classe:o.classe===0||o.classe===false?0:1,sexe:o.sexe?1:0,ecole:o.ecole?1:0,extra:String(o.extra||'').slice(0,60)}}
+function cleanCodeCfg(c,years){const out={};if(!c||typeof c!=='object')return out;for(const y of years){const m=c[y];if(!m||typeof m!=='object')continue;out[y]={};for(const [k,v] of Object.entries(m)){const t=String(v||'').trim().slice(0,60);if(t)out[y][String(k).slice(0,40)]=t}}return out}
 function cleanCardCfg(c,years){
  const out={};if(!c||typeof c!=='object')return out;
  for(const y of years){const m=c[y];if(!m||typeof m!=='object')continue;out[y]={};
@@ -700,7 +702,7 @@ function cleanSchool(o,legacyYear){
   signatory:t(o.signatory,80)||d.signatory,schoolType:SCHOOL_TYPES[o.schoolType]?o.schoolType:'LYCEE',issueDate:/^\d{4}-\d\d-\d\d$/.test(o.issueDate||'')?o.issueDate:d.issueDate,
   primaryColor:safeCol(o.primaryColor,d.primaryColor),accentColor:safeCol(o.accentColor,d.accentColor),
   crest:safeImg(o.crest),crest2:safeImg(o.crest2),signature:safeImg(o.signature),seal:safeImg(o.seal),building:safeImg(o.building),
-  years,currentYear:years.includes(o.currentYear)?o.currentYear:years[0],classes,cardCfg:cleanCardCfg(o.cardCfg,years),tagFields:cleanTagFields(o.tagFields)};
+  years,currentYear:years.includes(o.currentYear)?o.currentYear:years[0],classes,cardCfg:cleanCardCfg(o.cardCfg,years),codeCfg:cleanCodeCfg(o.codeCfg,years),tagDate:/^\d{4}-\d{2}-\d{2}$/.test(o.tagDate||'')?o.tagDate:'',tagFields:cleanTagFields(o.tagFields)};
 }
 function cleanStudent(o,schoolId,defYear){
  if(!o||!UUID_RE.test(o.id||''))return null;
@@ -903,16 +905,38 @@ async function canvasVariant(cv){
  const card=await toBlob(cv,.92);return{card,thumb:tc.toDataURL('image/jpeg',.7),url:URL.createObjectURL(card)};
 }
 /* src : image ou canvas ; retourne {card, original, thumb, url, enhanced, alt, quality, info} (alt = version non retouchée) */
+/* marge au-dessus de la tête : la date de la photo OBC doit rester au-dessus des cheveux */
+function headroom(oc,r){
+ try{
+  const cx=Math.round(r.x+r.w*.35),cw=Math.max(8,Math.round(r.w*.3)),y1=Math.min(oc.height,Math.round(r.y+r.h*.6));
+  if(cw<8||y1<20)return r;
+  const g=oc.getContext('2d',{willReadFrequently:true}),d=g.getImageData(cx,0,cw,y1).data;
+  const lum=(i)=>.299*d[i]+.587*d[i+1]+.114*d[i+2];let topL=0;
+  for(let q=0;q<Math.min(4,y1);q++)for(let k=0;k<cw;k++)topL+=lum((q*cw+k)*4);
+  if(topL/(Math.min(4,y1)*cw)<140)return r;
+  const dark=new Float32Array(y1);
+  for(let y=0;y<y1;y++){let n=0;for(let k=0;k<cw;k++)if(lum((y*cw+k)*4)<95)n++;dark[y]=n/cw}
+  let ht=-1;for(let y=0;y<y1-3;y++)if(dark[y]>.28&&dark[y+1]>.2&&dark[y+2]>.2&&dark[y+3]>.2){ht=y;break}
+  if(ht<0)return r;
+  let ny=ht-.13*r.h;ny=Math.max(-.2*r.h,Math.min(oc.height-r.h,ny));
+  const o={x:r.x,y:ny,w:r.w,h:r.h,ht:ht};
+  if(ny<0){const e=g.getImageData(Math.round(r.x),Math.min(3,Math.max(0,oc.height-4)),Math.max(1,Math.round(r.w)),3).data;let R=0,G=0,B=0,n=0;
+   for(let i=0;i<e.length;i+=4){const px=(i/4)%Math.round(r.w);if(px<r.w*.25||px>r.w*.75){R+=e[i];G+=e[i+1];B+=e[i+2];n++}}
+   if(n)o.bg='rgb('+Math.round(R/n)+','+Math.round(G/n)+','+Math.round(B/n)+')'}
+  return o;
+ }catch(e){return r}
+}
 async function processPortrait(src,sw,sh,bias=.5,opts={}){
  const sc=Math.min(1,1280/Math.max(sw,sh)),oc=document.createElement('canvas');
  oc.width=Math.round(sw*sc);oc.height=Math.round(sh*sc);
  oc.getContext('2d').drawImage(src,0,0,oc.width,oc.height);
  let face=await detectFace(oc),how=face?'détecteur du navigateur':'';
  if(!face&&smartOn()){try{face=skinFace(oc);how=face?'couleur de peau':''}catch(e){face=null}}
- const r=cropRect(oc.width,oc.height,face,bias);
+ const r=headroom(oc,cropRect(oc.width,oc.height,face,bias));
  const c=document.createElement('canvas');c.width=CARD_W;c.height=CARD_H;
  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
- x.drawImage(oc,r.x,r.y,r.w,r.h,0,0,CARD_W,CARD_H);
+ if(r.y<0){const pad=-r.y,k=CARD_H/r.h;x.fillStyle=r.bg||'#e6ebf2';x.fillRect(0,0,CARD_W,CARD_H);if(r.ht>=16){const sy=Math.max(2,Math.min(r.ht-12,8));x.drawImage(oc,r.x,sy,r.w,2,0,0,CARD_W,pad*k+1)}x.drawImage(oc,r.x,0,r.w,r.h-pad,0,pad*k,CARD_W,(r.h-pad)*k)}
+ else x.drawImage(oc,r.x,r.y,r.w,r.h,0,0,CARD_W,CARD_H);
  const quality=photoQuality(c),on=enhanceOn(),info={framing:how||'centre de l’image'};let rc=null;
  if(on&&opts.raw!==false){rc=document.createElement('canvas');rc.width=CARD_W;rc.height=CARD_H;rc.getContext('2d').drawImage(c,0,0)}
  if(on){const dn=denoise(x,CARD_W,CARD_H);enhance(x,CARD_W,CARD_H,dn.sigma||0);studioLight(x,CARD_W,CARD_H)}
@@ -923,7 +947,15 @@ async function processPortrait(src,sw,sh,bias=.5,opts={}){
 /* netteté d'une image vidéo (pour garder la meilleure de plusieurs captures) */
 function frameSharpness(cv){const w=300,h=Math.max(8,Math.round(cv.height*w/cv.width)),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(cv,0,0,w,h);return photoQuality(t).sharp}
 
-async function processFile(file,opts){const img=await loadImage(file,file.name);return processPortrait(img,img.naturalWidth,img.naturalHeight,.15,opts)}
+async function exifDate(file){
+ try{const buf=await file.slice(0,131072).arrayBuffer(),v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return 0;
+  let o=2;while(o<v.byteLength-4){const m=v.getUint16(o),len=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+   const t=o+10,le=v.getUint16(t)===0x4949,g16=x=>v.getUint16(x,le),g32=x=>v.getUint32(x,le);
+   const rd=(ifd)=>{const n=g16(ifd),r={};for(let i=0;i<n;i++){const e=ifd+2+i*12,tag=g16(e);if((tag===0x9003||tag===0x0132)&&g16(e+2)===2){const p=t+g32(e+8);let s='';for(let k=0;k<19;k++)s+=String.fromCharCode(v.getUint8(p+k));r[tag]=s}else if(tag===0x8769)r.exif=t+g32(e+8)}return r};
+   const a=rd(t+g32(t+4));let str=a[0x0132];if(a.exif){const b=rd(a.exif);if(b[0x9003])str=b[0x9003]}
+   const mm=/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(str||'');return mm?new Date(+mm[1],+mm[2]-1,+mm[3],+mm[4],+mm[5],+mm[6]).getTime():0}
+   if(m===0xFFDA||(m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return 0}
+async function processFile(file,opts){const img=await loadImage(file,file.name);const r=await processPortrait(img,img.naturalWidth,img.naturalHeight,.15,opts);try{r.shot=(await exifDate(file))||file.lastModified||0}catch(e){}return r}
 async function fileToLogo(file,removeBlack=false,asJpeg=false){
  const img=await loadImage(file,file.name),sc=Math.min(1,(asJpeg?800:900)/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
  c.width=Math.max(1,Math.round(img.naturalWidth*sc));c.height=Math.max(1,Math.round(img.naturalHeight*sc));
@@ -993,7 +1025,7 @@ $('btnNewYear').onclick=async()=>{
  if(!label||!label.trim())return;const y=label.trim().slice(0,20);
  if(school.years.includes(y))return toast('Cette année existe déjà.','err');
  const carry=confirm('Reporter la liste des élèves dans la nouvelle année (sans leurs photos) ?\n\nOK = reporter les élèves   ·   Annuler = année vide (classes conservées)');
- const old=year;school.years.push(y);school.classes[y]=[...(school.classes[old]||[])];school.cardCfg=school.cardCfg||{};school.cardCfg[y]=JSON.parse(JSON.stringify((school.cardCfg[old])||{}));school.currentYear=y;
+ const old=year;school.years.push(y);school.classes[y]=[...(school.classes[old]||[])];school.cardCfg=school.cardCfg||{};school.cardCfg[y]=JSON.parse(JSON.stringify((school.cardCfg[old])||{}));school.codeCfg=school.codeCfg||{};school.codeCfg[y]=JSON.parse(JSON.stringify((school.codeCfg[old])||{}));school.currentYear=y;
  const copies=carry?students.map(s=>({...s,id:uid(),year:y,hasPhoto:false,thumb:'',printedAt:null,photoUpdatedAt:null})):[];
  await dbTx(['schools','students'],t=>{t.objectStore('schools').put(school);copies.forEach(c=>t.objectStore('students').put(c))});
  year=y;localStorage.setItem('sc_year_'+school.id,y);await reloadStudents();renderTenant();loadSchoolForm();refreshAll();
@@ -1057,12 +1089,12 @@ function renderDashboard(){
 /* ---------- classes ---------- */
 function renderClasses(){
  const tf=Object.assign({mat:0,lieu:0,classe:1,sexe:0,ecole:0,extra:''},school.tagFields||{});
- document.querySelectorAll('[data-tf]').forEach(i=>i.checked=!!tf[i.dataset.tf]);if($('tfExtra')&&document.activeElement!==$('tfExtra'))$('tfExtra').value=tf.extra||'';
+ document.querySelectorAll('[data-tf]').forEach(i=>i.checked=!!tf[i.dataset.tf]);if($('tfExtra')&&document.activeElement!==$('tfExtra'))$('tfExtra').value=tf.extra||'';if($('tagDate')&&document.activeElement!==$('tagDate'))$('tagDate').value=school.tagDate||'';
  const cl=classList();
  $('classesList').innerHTML=cl.length?cl.map(c=>{
   const n=students.filter(s=>s.classe===c).length,mode=cardMode(c),raw=(school.cardCfg&&school.cardCfg[year]&&school.cardCfg[year][c])||'full';
   return `<div class="roster-row" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><div class="roster-name">${esc(c)}</div><div class="roster-meta">${n} élève(s)</div>
-   <div style="margin-top:8px"><div class="hint" style="margin-bottom:3px">Rendu pour cette classe</div><select data-cfgmode data-name="${esc(c)}"><option value="full"${raw==='full'?' selected':''}>Carte scolaire complète</option><option value="tagPB"${raw==='tagPB'?' selected':''}>Carte OBC — Probatoire (PB), classes de Première</option><option value="tagBAC"${raw==='tagBAC'?' selected':''}>Carte OBC — BAC, classes de Terminale</option><option value="tag"${raw==='tag'?' selected':''}>Carte OBC — sans mention d’examen</option></select></div></div>
+   <div style="margin-top:8px"><div class="hint" style="margin-bottom:3px">Rendu pour cette classe</div><select data-cfgmode data-name="${esc(c)}"><option value="full"${raw==='full'?' selected':''}>Carte scolaire complète</option><option value="tagPB"${raw==='tagPB'?' selected':''}>Carte OBC — Probatoire (PB), classes de Première</option><option value="tagBAC"${raw==='tagBAC'?' selected':''}>Carte OBC — BAC, classes de Terminale</option><option value="tag"${raw==='tag'?' selected':''}>Carte OBC — sans mention d’examen</option></select>${mode==='tag'?`<div class="hint" style="margin:8px 0 3px">Code affiché sous le nom (à saisir)</div><input data-cfgcode data-name="${esc(c)}" maxlength="60" placeholder="Ex. BA CG CR 9717" value="${esc((school.codeCfg&&school.codeCfg[year]&&school.codeCfg[year][c])||'')}">`:''}</div></div>
    <div class="row-actions"><button class="secondary" data-cls="rename" data-name="${esc(c)}">Renommer</button><button class="danger" data-cls="del" data-name="${esc(c)}">Supprimer</button></div></div>`}).join(''):'<div class="empty">Aucune classe. Ajoutez-en une ou importez une liste d’élèves.</div>';
 }
 $('btnAddClass').onclick=async()=>{
@@ -1075,11 +1107,11 @@ $('classesList').addEventListener('click',async e=>{
  if(b.dataset.cls==='del'){
   if(students.some(s=>s.classe===name))return toast('Cette classe contient des élèves : transférez-les ou renommez-la.','err');
   if(!confirm(`Supprimer la classe « ${name} » ?`))return;
-  school.classes[year]=yearClasses().filter(c=>c!==name);if(school.cardCfg&&school.cardCfg[year])delete school.cardCfg[year][name];await saveSchool_();refreshAll();
+  school.classes[year]=yearClasses().filter(c=>c!==name);if(school.cardCfg&&school.cardCfg[year])delete school.cardCfg[year][name];if(school.codeCfg&&school.codeCfg[year])delete school.codeCfg[year][name];await saveSchool_();refreshAll();
  }else{
   const n=(prompt('Nouveau nom de la classe :',name)||'').trim().replace(/\s+/g,' ').slice(0,40);if(!n||n===name)return;
   const moved=students.filter(s=>s.classe===name);moved.forEach(s=>s.classe=n);
-  school.classes[year]=[...new Set(yearClasses().map(c=>c===name?n:c))];if(school.cardCfg&&school.cardCfg[year]&&school.cardCfg[year][name]!==undefined){school.cardCfg[year][n]=school.cardCfg[year][name];delete school.cardCfg[year][name]}
+  school.classes[year]=[...new Set(yearClasses().map(c=>c===name?n:c))];if(school.cardCfg&&school.cardCfg[year]&&school.cardCfg[year][name]!==undefined){school.cardCfg[year][n]=school.cardCfg[year][name];delete school.cardCfg[year][name]}if(school.codeCfg&&school.codeCfg[year]&&school.codeCfg[year][name]!==undefined){school.codeCfg[year][n]=school.codeCfg[year][name];delete school.codeCfg[year][name]}
   await dbTx(['students','schools'],t=>{moved.forEach(s=>t.objectStore('students').put(s));t.objectStore('schools').put(school)});
   refreshAll();toast('Classe renommée ; les élèves ont été mis à jour.');
  }
@@ -1087,11 +1119,13 @@ $('classesList').addEventListener('click',async e=>{
 
 $('tagBox').addEventListener('change',async e=>{
  const t=e.target;school.tagFields=Object.assign({mat:0,lieu:0,classe:1,sexe:0,ecole:0,extra:''},school.tagFields||{});
- if(t.dataset.tf)school.tagFields[t.dataset.tf]=t.checked?1:0;else if(t.id==='tfExtra')school.tagFields.extra=t.value.trim().slice(0,60);else return;
+ if(t.dataset.tf)school.tagFields[t.dataset.tf]=t.checked?1:0;else if(t.id==='tfExtra')school.tagFields.extra=t.value.trim().slice(0,60);else if(t.id==='tagDate')school.tagDate=/^\d{4}-\d{2}-\d{2}$/.test(t.value)?t.value:'';else return;
  await saveSchool_();toast('Contenu des photos mis à jour.');
 });
 $('classesList').addEventListener('change',async e=>{
- const t=e.target,name=t.dataset.name;if(!name||!t.matches('[data-cfgmode]'))return;
+ const t=e.target,name=t.dataset.name;if(!name)return;
+ if(t.matches('[data-cfgcode]')){school.codeCfg=school.codeCfg||{};school.codeCfg[year]=school.codeCfg[year]||{};const v=t.value.trim().slice(0,60);if(v)school.codeCfg[year][name]=v;else delete school.codeCfg[year][name];await saveSchool_();toast('Code enregistré pour « '+name+' ».');return}
+ if(!t.matches('[data-cfgmode]'))return;
  school.cardCfg=school.cardCfg||{};school.cardCfg[year]=school.cardCfg[year]||{};
  if(/^tag/.test(t.value))school.cardCfg[year][name]=t.value;else delete school.cardCfg[year][name];
  await saveSchool_();renderClasses();toast('Rendu mis à jour pour « '+name+' ».');
@@ -1135,7 +1169,7 @@ $('sPhotoFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{fo
 $('btnFormPhotoRemove').onclick=()=>{formDraft=null;formRemovePhoto=true;showFormPhoto()};
 
 async function commitStudent(rec,draft,removePhoto){
- if(draft){rec.hasPhoto=true;rec.thumb=draft.thumb;rec.photoUpdatedAt=Date.now();rec.printedAt=null}
+ if(draft){rec.hasPhoto=true;rec.thumb=draft.thumb;rec.photoUpdatedAt=Date.now();rec.shotAt=draft.shot||Date.now();rec.printedAt=null}
  else if(removePhoto){rec.hasPhoto=false;rec.thumb='';rec.printedAt=null}
  await dbTx(['students','photos'],t=>{
   t.objectStore('students').put(rec);
@@ -1602,10 +1636,15 @@ const CARD_FULL={dob:1,lieu:1,sexe:1,mat:1,cls:1,code:0};
 function cardMode(classe){const v=school.cardCfg&&school.cardCfg[year]&&school.cardCfg[year][classe];return /^tag/.test(v||'')?'tag':'full'}
 function examOf(classe){const v=school.cardCfg&&school.cardCfg[year]&&school.cardCfg[year][classe];return v==='tagPB'?'PB':v==='tagBAC'?'BAC':''}
 const TAG_DEF={mat:0,lieu:0,classe:1,sexe:0,ecole:0,extra:''};
+function tagDateOf(s){
+ if(school.tagDate)return dateFr(school.tagDate);
+ const t=s.shotAt||s.photoUpdatedAt;if(!t)return '';
+ const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+}
 function tagLines(s){
  const f=Object.assign({},TAG_DEF,school.tagFields||{}),L=[String(s.nom||'')],ex=examOf(s.classe);
  const cl=(f.classe||ex)&&s.classe?String(s.classe).replace(/^\s*(premi[eè]re|1[eè]?re|terminale|tle|tl|term\.?)\s+/i,''):'';
- const code=[ex,cl,String(f.extra||'')].filter(Boolean).join(' ');
+ const cc=school.codeCfg&&school.codeCfg[year]&&school.codeCfg[year][s.classe],code=cc||[ex,cl,String(f.extra||'')].filter(Boolean).join(' ');
  if(code)L.push(code);
  if(f.mat)L.push(String(s.matricule||''));
  if(f.lieu&&s.birth)L.push('Né(e) à '+s.birth);
@@ -1615,11 +1654,11 @@ function tagLines(s){
 }
 function obcPhoto(photo,s){
  const L=tagLines(s).slice(0,4),bh=(L.length*1.75+.9).toFixed(2);
- return `<div class="op" style="bottom:${bh}mm">${photo}</div><div class="dt">${s.dob?esc(dateFr(s.dob)):''}</div><div class="bd" style="height:${bh}mm">${L.map((t,i)=>`<b class="fit" data-fs="${i<2?4.4:3.8}">${esc(t)}</b>`).join('')}</div>`;
+ return `<div class="op" style="bottom:${bh}mm">${photo}</div><div class="dt">${esc(tagDateOf(s))}</div><div class="bd" style="height:${bh}mm">${L.map((t,i)=>`<b class="fit" data-fs="${i<2?4.4:3.8}">${esc(t)}</b>`).join('')}</div>`;
 }
 function tagHTML(s,photoUrl){
  const photo=photoUrl?`<img src="${photoUrl}" alt="Photo de ${esc(s.nom)}">`:SILHOUETTE,L=tagLines(s),bh=(L.length*3.5+2.2).toFixed(1);
- return `<article class="ptag"><div class="ph">${photo}<div class="dt">${s.dob?esc(dateFr(s.dob)):''}</div></div><div class="bd" style="height:${bh}mm">${L.map((t,i)=>`<b class="fit" data-fs="${i===0?7.6:i===1?8.4:6.5}">${esc(t)}</b>`).join('')}</div></article>`;
+ return `<article class="ptag"><div class="ph">${photo}<div class="dt">${esc(tagDateOf(s))}</div></div><div class="bd" style="height:${bh}mm">${L.map((t,i)=>`<b class="fit" data-fs="${i===0?7.6:i===1?8.4:6.5}">${esc(t)}</b>`).join('')}</div></article>`;
 }
 async function tagBlob(s,blob){
  const L=tagLines(s),W=700,LH=68,BH=L.length*LH+40,PH=795,cv=document.createElement('canvas');cv.width=W;cv.height=PH+BH;const g=cv.getContext('2d');
@@ -1630,7 +1669,7 @@ async function tagBlob(s,blob){
  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';
  const put=(txt,y,size,halo)=>{let f=size;g.font=`800 ${f}px Arial,Helvetica,sans-serif`;while(g.measureText(txt).width>W-40&&f>14){f-=2;g.font=`800 ${f}px Arial,Helvetica,sans-serif`}
   if(halo){g.lineWidth=10;g.strokeStyle='rgba(255,255,255,.85)';g.lineJoin='round';g.strokeText(txt,W/2,y)}g.fillText(txt,W/2,y)};
- put(s.dob?dateFr(s.dob):'',72,66,true);
+ put(tagDateOf(s),72,66,true);
  L.forEach((t,i)=>put(t.toUpperCase(),PH+20+LH*i+LH/2,i<2?50:40,false));
  return await new Promise(r=>cv.toBlob(r,'image/jpeg',.93));
 }
