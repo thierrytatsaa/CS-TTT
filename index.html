@@ -321,7 +321,8 @@ input,select,textarea{border-radius:12px;min-height:42px}
  <div class="actions"><button class="secondary" id="btnAssignOne">Associer la photo</button></div>
  <datalist id="studentDatalist"></datalist>
  <h3 style="margin:24px 0 6px">Exporter les photos</h3>
- <div class="field" style="margin-top:8px"><label for="exportClass">Photos à exporter</label><select id="exportClass"><option value="">Toutes les classes</option></select><span class="hint">Le ZIP contient un dossier par classe ; chaque photo porte le nom de l’élève suivi de son matricule.</span></div>
+ <div class="field" style="margin-top:8px"><label for="exportKind">Type de photos à exporter</label><select id="exportKind"><option value="obc">Photos OBC avec mentions (date, nom complet, code)</option><option value="simple">Photos simples (sans texte)</option></select></div>
+  <div class="field" style="margin-top:8px"><label for="exportClass">Classe à exporter</label><select id="exportClass"><option value="">Toutes les classes</option></select><span class="hint">Fichier « photos_CLASSE.zip » (ou « photos_ETABLISSEMENT.zip » pour toutes) avec un dossier par classe ; chaque photo porte le nom de l’élève. Les photos OBC portent la date, le nom complet et le code.</span></div>
   <div class="actions" style="margin-top:6px"><button class="secondary" id="btnExportPhotos">Exporter les photos (ZIP par classe)</button><button class="secondary" id="btnReprocess">Retraiter les photos (recadrage + amélioration)</button></div>
   <span class="hint">« Retraiter » reprend les photos d’origine de la classe choisie ci-dessus (ou de toutes) et réapplique le recadrage, la lumière et le fond uniforme avec vos réglages actuels.</span>
 </section>
@@ -1334,8 +1335,9 @@ $('btnAssignOne').onclick=async()=>{
 };
 const fsafe=x=>String(x||'').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'');
 $('btnExportPhotos').onclick=async()=>{
- const cl=$('exportClass').value,withP=students.filter(s=>s.hasPhoto&&(!cl||s.classe===cl));
+ const cl=$('exportClass').value,kind=$('exportKind').value,withP=students.filter(s=>s.hasPhoto&&(!cl||s.classe===cl));
  if(!withP.length)return toast(cl?'Aucune photo dans la classe « '+cl+' ».':'Aucune photo à exporter.','err');
+ if(kind==='obc'&&!(await askObcInfo([...new Set(withP.map(s=>s.classe).filter(Boolean))])))return;
  const btn=$('btnExportPhotos'),t0=btn.textContent;btn.disabled=true;
  try{
   const files=[],used=new Set();let k=0,miss=0;
@@ -1345,11 +1347,12 @@ $('btnExportPhotos').onclick=async()=>{
    const dir=fsafe(s.classe)||'Sans_classe';
    let base=(fsafe(s.nom)+(s.matricule?'_'+fsafe(s.matricule):'')).slice(0,80)||s.id,n=base,i=2;
    while(used.has(dir+'/'+n))n=base+'_'+i++;used.add(dir+'/'+n);
-   files.push({name:dir+'/'+n+'.jpg',data:new Uint8Array(await p.card.arrayBuffer())});
+   const out=kind==='obc'?await tagBlob(s,p.card):p.card;
+   files.push({name:dir+'/'+n+'.jpg',data:new Uint8Array(await out.arrayBuffer())});
   }
   if(!files.length)return toast('Aucune photo exploitable.','err');
-  download(zipBlob(files),'photos_'+(cl?fsafe(cl):fsafe(school.schoolName||'ecole'))+'.zip');
-  toast(files.length+' photo(s) exportée(s)'+(cl?' — classe '+cl:' — toutes les classes')+(miss?' ('+miss+' introuvable(s))':'')+'.');
+  download(zipBlob(files),'photos_'+(cl?fsafe(cl):fsafe(school.schoolName||'ecole'))+(kind==='simple'?'_simples':'')+'.zip');
+  toast(files.length+(kind==='obc'?' photo(s) OBC exportée(s)':' photo(s) simple(s) exportée(s)')+(cl?' — classe '+cl:' — toutes les classes')+(miss?' ('+miss+' introuvable(s))':'')+'.');
  }catch(e){console.error(e);toast('Export impossible : '+(e.message||e),'err')}
  finally{btn.disabled=false;btn.textContent=t0}
 };
@@ -1376,6 +1379,38 @@ $('btnReprocess').onclick=async()=>{
   refreshAll();toast(ok+' photo(s) retraitée(s)'+(skip?' — '+skip+' ignorée(s) (original absent)':'')+'.');
  }finally{btn.disabled=false;btn.textContent=t0}
 };
+/* saisie obligatoire avant l'export des photos OBC : date de prise + code sous le nom, par classe */
+function askObcInfo(classes){
+ return new Promise(resolve=>{
+  const old=document.getElementById('obcDlg');if(old)old.remove();
+  const o=document.createElement('div');o.id='obcDlg';
+  o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px;overflow:auto';
+  const box=document.createElement('div');
+  box.style.cssText='background:#fff;border-radius:20px;max-width:460px;width:100%;padding:18px;font:15px/1.45 system-ui,sans-serif;color:#10243e;max-height:92vh;overflow:auto';
+  const fs='width:100%;padding:12px;border:1px solid #b9c7d6;border-radius:12px;font:inherit;box-sizing:border-box';
+  const yc=(school.codeCfg&&school.codeCfg[year])||{};
+  box.innerHTML='<h3 style="margin:0 0 4px;font-size:18px">Informations des photos OBC</h3><div style="color:#5b6b7d;margin-bottom:12px">À saisir avant l’exportation. Elles s’affichent sur chaque photo : <b>date</b> en haut, <b>nom complet</b> puis <b>code</b> en bas.</div>'
+   +'<label style="font-weight:700;display:block;margin-bottom:4px">Date de prise de la photo *</label><input id="obcDate" type="date" style="'+fs+'" value="'+esc(school.tagDate||'')+'">'
+   +classes.map((c,i)=>'<label style="font-weight:700;display:block;margin:12px 0 4px">Code sous le nom — '+esc(c)+' *</label><input data-oc="'+i+'" maxlength="60" placeholder="Ex. BA CG CR 9717" style="'+fs+'" value="'+esc(yc[c]||'')+'">').join('')
+   +'<div id="obcErr" style="color:#b3261e;font-weight:600;margin-top:10px;min-height:1.2em"></div>';
+  const row=document.createElement('div');row.style.cssText='display:grid;gap:8px;margin-top:8px';
+  const ok=document.createElement('button'),no=document.createElement('button');
+  ok.textContent='Valider et exporter';ok.style.cssText='padding:14px;border-radius:12px;border:0;background:#176ba8;color:#fff;font:700 15px inherit';
+  no.textContent='Annuler';no.style.cssText='padding:14px;border-radius:12px;border:1px solid #b9c7d6;background:#fff;color:#10243e;font:700 15px inherit';
+  const done=v=>{o.remove();resolve(v)};
+  no.onclick=()=>done(false);
+  ok.onclick=async()=>{
+   const d=box.querySelector('#obcDate').value,ins=[...box.querySelectorAll('[data-oc]')],err=box.querySelector('#obcErr');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){err.textContent='Saisissez la date de prise de la photo.';box.querySelector('#obcDate').focus();return}
+   const miss=ins.find(i=>!i.value.trim());if(miss){err.textContent='Saisissez le code de chaque classe (ex. BA CG CR 9717).';miss.focus();return}
+   school.tagDate=d;school.codeCfg=school.codeCfg||{};school.codeCfg[year]=school.codeCfg[year]||{};
+   ins.forEach(i=>{school.codeCfg[year][classes[+i.dataset.oc]]=i.value.trim().slice(0,60)});
+   try{await saveSchool_();refreshAll()}catch(e){console.error(e)}
+   done(true)};
+  row.appendChild(ok);row.appendChild(no);box.appendChild(row);o.appendChild(box);document.body.appendChild(o);
+  setTimeout(()=>{const f=box.querySelector('#obcDate');if(f&&!f.value)f.focus()},50);
+ });
+}
 function download(blob,name){showSaveDialog(blob,name)}
 function showSaveDialog(blob,name){
  const old=document.getElementById('saveDlg');if(old)old.remove();
@@ -1857,6 +1892,7 @@ let previewUrls=[];
 $('btnTagZip').onclick=async()=>{
  const list=selectedStudents().filter(s=>cardMode(s.classe)==='tag'&&s.hasPhoto);
  if(!list.length)return toast('Aucun élève avec photo dans une classe réglée sur « Photo avec écriture ».','err');
+ if(!(await askObcInfo([...new Set(list.map(s=>s.classe).filter(Boolean))])))return;
  const files=[],used=new Set(),btn=$('btnTagZip');btn.disabled=true;const t0=btn.textContent;
  try{
   let k=0;
@@ -1868,7 +1904,7 @@ $('btnTagZip').onclick=async()=>{
    files.push({name:String(s.classe||'Sans_classe').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,40)+'/'+n+'.jpg',data:new Uint8Array(await jb.arrayBuffer())});
   }
   if(!files.length)return toast('Aucune photo exploitable.','err');
-  download(zipBlob(files),`photos_ecrites_${$('printClass').value?fsafe($('printClass').value)+'_':''}${year.replace('/','-')}.zip`);toast(`${files.length} photo(s) avec écriture exportée(s).`);
+  download(zipBlob(files),'photos_'+($('printClass').value?fsafe($('printClass').value):fsafe(school.schoolName||'ecole'))+'.zip');toast(`${files.length} photo(s) avec écriture exportée(s).`);
  }catch(e){console.error(e);toast('Export impossible : '+(e.message||e),'err')}finally{btn.disabled=false;btn.textContent=t0}
 };
 
